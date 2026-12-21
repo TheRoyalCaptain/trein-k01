@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#003082">
+  <title>Vertrektijden · trein.k01.nl</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="title">
+      <span class="label">Vertrek</span>
+      <h1 id="station-name">Laden…</h1>
+    </div>
+    <div class="clock" id="clock">--:--</div>
+  </header>
+
+  <form class="picker" id="picker" autocomplete="off">
+    <input id="station-input" list="stations" placeholder="Zoek een station…" aria-label="Station">
+    <datalist id="stations"></datalist>
+    <button type="submit">Toon</button>
+  </form>
+
+  <main>
+    <div class="row head" aria-hidden="true">
+      <span>Tijd</span><span>Naar</span><span class="c">Spoor</span><span>Trein</span>
+    </div>
+    <ol id="board" class="board" aria-live="polite"></ol>
+    <p id="status" class="status"></p>
+  </main>
+
+  <footer>Gegevens: NS Reisinformatie · ververst elke 30 seconden</footer>
+  <script src="app.js"></script>
+</body>
+</html>

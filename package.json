@@ -1,0 +1,13 @@
+{
+  "name": "trein-k01",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live NS departure board for trein.k01.nl",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
