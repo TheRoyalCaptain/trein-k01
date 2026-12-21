@@ -50,13 +50,15 @@ function render(departures) {
   for (const d of departures) {
     const li = el("li", "row" + (d.cancelled ? " cancelled" : ""));
 
-    const time = el("span", "time", fmtTime(d.time));
-    if (d.cancelled) time.append(el("span", "delay", "Rijdt niet"));
-    else if (d.delay > 0) time.append(el("span", "delay", `+${d.delay}`));
+    const time = el("span", "time");
+    time.append(el("span", "clock-time", fmtTime(d.time)));
+    if (d.delay > 0 && !d.cancelled) time.append(el("span", "delay", `+${d.delay}`));
 
     const dest = el("span", "dest");
     dest.append(el("span", "dest-name", d.destination));
     if (d.via.length) dest.append(el("span", "via", "via " + d.via.join(", ")));
+    if (d.cancelled) dest.append(el("span", "badge", "Rijdt niet"));
+    if (d.trackChanged && !d.cancelled) dest.append(el("span", "msg", "Let op, gewijzigd vertrekspoor"));
     for (const m of d.messages) dest.append(el("span", "msg", m));
 
     const track = el("span", "track" + (d.trackChanged ? " changed" : ""), d.track || "–");
