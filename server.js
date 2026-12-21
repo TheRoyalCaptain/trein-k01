@@ -6,6 +6,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const NS_API_KEY = process.env.NS_API_KEY || "";
 const DEFAULT_STATION = (process.env.DEFAULT_STATION || "UT").toUpperCase();
 const NS_BASE = "https://gateway.apiportal.ns.nl/reisinformatie-api/api";
+const VT_BASE = "https://gateway.apiportal.ns.nl/virtual-train-api/api/v1";
+const DETAIL_LIMIT = 15;
 const PUBLIC_DIR = path.join(__dirname, "public");
 
 const MIME = {
@@ -19,10 +21,11 @@ const MIME = {
 
 const cache = new Map();
 
-async function nsGet(pathAndQuery, ttlMs) {
-  const hit = cache.get(pathAndQuery);
+async function nsGet(pathAndQuery, ttlMs, base = NS_BASE) {
+  const key = base + pathAndQuery;
+  const hit = cache.get(key);
   if (hit && hit.expires > Date.now()) return hit.data;
-  const res = await fetch(NS_BASE + pathAndQuery, {
+  const res = await fetch(key, {
     headers: { "Ocp-Apim-Subscription-Key": NS_API_KEY },
     signal: AbortSignal.timeout(10000),
   });
@@ -32,7 +35,7 @@ async function nsGet(pathAndQuery, ttlMs) {
     throw err;
   }
   const data = await res.json();
-  cache.set(pathAndQuery, { data, expires: Date.now() + ttlMs });
+  cache.set(key, { data, expires: Date.now() + ttlMs });
   return data;
 }
 
@@ -62,10 +65,43 @@ function mapDeparture(d) {
     typeShort: d.product?.shortCategoryName || d.trainCategory || "",
     operator: d.product?.operatorName || "",
     number: d.product?.number || d.name || "",
+    line: d.product?.lineNumber || "",
     cancelled: Boolean(d.cancelled),
     via: (d.routeStations || []).map((s) => s.mediumName).filter(Boolean),
     messages: (d.messages || []).map((m) => m.message).filter(Boolean),
   };
+}
+
+async function getComposition(number, station) {
+  if (!/^\d+$/.test(number)) return null;
+  try {
+    const t = await nsGet(`/trein/${number}?stationscode=${station}&features=zitplaats`, 2 * 60 * 1000, VT_BASE);
+    const units = (t.materieeldelen || []).map((m) => ({
+      type: m.type || "",
+      image: /^https:\/\/[\w.-]+\.ns-mlab\.nl\//.test(m.afbeelding || "") ? m.afbeelding : "",
+      width: m.breedte || 0,
+      height: m.hoogte || 0,
+      carriages: (m.bakken || []).length,
+      seats1: (m.zitplaatsen?.zitplaatsEersteKlas || 0) + (m.zitplaatsen?.klapstoelEersteKlas || 0),
+      seats2: (m.zitplaatsen?.zitplaatsTweedeKlas || 0) + (m.zitplaatsen?.klapstoelTweedeKlas || 0),
+      bikes: m.zitplaatsen?.fietsplekken || 0,
+      facilities: m.faciliteiten || [],
+    }));
+    if (!units.length) return null;
+    const sum = (k) => units.reduce((n, u) => n + u[k], 0);
+    return {
+      units,
+      carriages: t.lengte || sum("carriages"),
+      meters: t.lengteInMeters || 0,
+      seats1: sum("seats1"),
+      seats2: sum("seats2"),
+      bikes: sum("bikes"),
+      facilities: [...new Set(units.flatMap((u) => u.facilities))],
+      shortened: Boolean(t.ingekort),
+    };
+  } catch {
+    return null;
+  }
 }
 
 function fixTz(s) {
@@ -119,6 +155,11 @@ const server = http.createServer(async (req, res) => {
       }
       const data = await nsGet(`/v2/departures?station=${station}&maxJourneys=30`, 30000);
       const departures = (data.payload?.departures || []).map(mapDeparture);
+      await Promise.all(
+        departures.slice(0, DETAIL_LIMIT).map(async (d) => {
+          d.composition = d.cancelled ? null : await getComposition(d.number, station);
+        }),
+      );
       return sendJson(res, 200, { station, updated: new Date().toISOString(), departures });
     }
     if (url.pathname.startsWith("/api/")) {
