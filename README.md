@@ -4,7 +4,8 @@ Live NS departure board for [trein.k01.nl](https://trein.k01.nl).
 
 A dependency-free Node.js server that proxies the NS Reisinformatie API (so the
 API key stays on the server) and serves a departure-board page with live
-delays, track changes and cancellations. It refreshes every 30 seconds and
+delays, track changes, cancellations and train composition (Virtual Train API:
+units, carriages, length, seats and facilities). It refreshes every 30 seconds and
 remembers the chosen station. Link to a station with `?station=ASD`.
 
 ## Run

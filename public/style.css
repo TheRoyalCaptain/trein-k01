@@ -84,3 +84,22 @@ footer {
   .via, .msg { font-size: .85rem; }
   .picker { flex-basis: 100%; }
 }
+.details {
+  grid-column: 2 / -1;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  margin-top: 2px; font-size: .9rem; color: var(--muted);
+}
+.strip { display: inline-flex; gap: 3px; max-width: 100%; }
+.strip img { display: block; flex: 0 1 auto; min-width: 0; width: auto; height: auto; max-height: 20px; }
+.facs { display: inline-flex; gap: 6px; align-items: center; }
+svg.fac { width: 20px; height: 20px; fill: #fff; }
+.fac-text {
+  width: auto; height: auto; padding: 0 4px; border: 1.5px solid #fff; color: #fff;
+  font-size: .72rem; font-weight: 700; line-height: 16px;
+}
+.details .badge { margin-top: 0; }
+@media (max-width: 640px) {
+  .details { grid-column: 1 / -1; gap: 4px 12px; font-size: .8rem; }
+  .strip img { max-height: 14px; }
+  svg.fac { width: 17px; height: 17px; }
+}
